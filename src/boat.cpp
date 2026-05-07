@@ -1,4 +1,26 @@
 #include "boat_lib.h"
+#include <Arduino.h>
+/////////////////////////////////////////
+//GPS
+#include <TinyGPSPlus.h>
+#include <SoftwareSerial.h>
+////////////////////////////////////////
+
+///////////////////////////////////////
+//GPS
+static const int RXPin = 16, TXPin = 17;
+static const uint32_t GPSBaud = 9600;
+
+// The TinyGPSPlus object
+TinyGPSPlus gps;
+
+
+double szerokosc = 0;
+double dlugosc = 0;
+
+// The serial connection to the GPS device
+SoftwareSerial ss(RXPin, TXPin);
+/////////////////////////////////////////////////
 
 // ==================Definicje Globalne===================
 #define NSS_PIN  5
@@ -6,6 +28,27 @@
 #define DIO0_PIN 33
 
 #define PWM_PIN 16
+////////////////////////////////////////
+void displayInfo()
+{
+  
+  if (gps.location.isValid())
+  {
+     Serial.print(gps.location.lat(), 6);
+    szerokosc = gps.location.lat();
+     Serial.print(F(","));
+     Serial.print(gps.location.lng(), 6);
+    dlugosc = gps.location.lng();
+  }
+  else
+  {
+    Serial.print(F("INVALID"));
+  }
+
+ 
+}
+//////////////////////////////////////////////////
+
 
 
 void onReceive(int packetSize);
@@ -24,11 +67,18 @@ void setThrottle(int8_t value) {
 }
 // ===================== Wstępna konfiguracja ======================
 void setup(){
+    
     Serial.begin(115200);
     Serial.println("");
     Serial.println("Setup zakończony");
-    ledcSetup(0,500, 8); // Konfiguracja kanału PWM: kanał 0, częstotliwość 500 Hz, rozdzielczość 8 bitów
-    ledcAttachPin(PWM_PIN, 0); // Przypisanie pinu do kanału PWM
+
+    ss.begin(GPSBaud);
+    
+
+    //to dziala 
+    // ledcSetup(0,500, 8); // Konfiguracja kanału PWM: kanał 0, częstotliwość 500 Hz, rozdzielczość 8 bitów
+    // ledcAttach(PWM_PIN, 0); // Przypisanie pinu do kanału PWM
+    ledcAttach(PWM_PIN, 500,8); // Przypisanie pinu do kanału PWM //do dodalem dla siebie
     LoRaStatus = setupLoRa(NSS_PIN, RST_PIN, DIO0_PIN);
     Serial.println("LoRa setup: " + String(LoRaStatus ? "sukces" : "niepowodzenie"));
     packetId = PacketID::ID_CONTROL;
@@ -60,6 +110,10 @@ void loop(){
         lastControlTime = currentTime;
         setThrottle(control.throttle);
     }
+
+     while (ss.available() > 0)
+    if (gps.encode(ss.read()))
+      displayInfo();
 
 }
 
