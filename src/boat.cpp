@@ -1,5 +1,7 @@
 #include "boat_lib.h"
 
+#include <ESP32Servo.h>
+
 // ==================Definicje Globalne===================
 #define NSS_PIN  5
 #define RST_PIN  14
@@ -7,6 +9,7 @@
 
 #define PWM_PIN 16
 
+static const int servoPin = 21;
 
 void onReceive(int packetSize);
 
@@ -22,11 +25,25 @@ void setThrottle(int8_t value) {
     ledcWrite(0, value); // Ustawienie wartości PWM na podstawie wartości przepustnicy
     Serial.println("Ustawianie przepustnicy na wartość: " + String(value));
 }
+
+////////////////////////////////////////////
+void setRudder(int8_t value) {
+    servo1.write(value);// Ustawienie wartości PWM na podstawie wartości skrętu zakres: 0-180
+    Serial.println("Ustawianie skrętu na wartość: " + String(value));
+}
+/////////////////////////////////////////////
+
+
+Servo servo1;
+
 // ===================== Wstępna konfiguracja ======================
 void setup(){
     Serial.begin(115200);
     Serial.println("");
     Serial.println("Setup zakończony");
+
+    servo1.attach(servoPin);
+
     ledcSetup(0,500, 8); // Konfiguracja kanału PWM: kanał 0, częstotliwość 500 Hz, rozdzielczość 8 bitów
     ledcAttachPin(PWM_PIN, 0); // Przypisanie pinu do kanału PWM
     LoRaStatus = setupLoRa(NSS_PIN, RST_PIN, DIO0_PIN);
@@ -59,6 +76,7 @@ void loop(){
     if (currentTime-lastControlTime >= CONTROL_INTERVAL_MS) {
         lastControlTime = currentTime;
         setThrottle(control.throttle);
+        setRudder(control.rudder);
     }
 
 }
